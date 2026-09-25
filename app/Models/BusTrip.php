@@ -53,10 +53,22 @@ class BusTrip extends Model
 
     public function finalize(): void
     {
+        // Пассажиры, которые сели в автобус, — просим оставить отзыв
         $this->passengerTrips()
             ->where('status', PassengerTripStatus::InProgress)
             ->update([
                 'status' => PassengerTripStatus::WaitFeedback,
+            ]);
+
+        // Пассажиры, которые так и не сели (остались висеть в pending),
+        // раньше зависали в этом статусе навсегда и портили аналитику —
+        // закрываем их как отменённые по неявке
+        $this->passengerTrips()
+            ->where('status', PassengerTripStatus::Pending)
+            ->update([
+                'status' => PassengerTripStatus::Canceled,
+                'canceled_at' => now(),
+                'cancel_reason' => 'Пассажир не сел в автобус до завершения поездки',
             ]);
 
         $this->update(['finished_at' => now()]);

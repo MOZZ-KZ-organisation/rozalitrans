@@ -115,9 +115,9 @@ class DriverBusTripController extends Controller implements HasMiddleware
                 ->value('id');
         }
 
-        $busRoute->trips()->active()->update([
-            'current_stop_id' => $nextStopId,
-        ]);
+        $busRoute->trips()->active()->get()->each(
+            fn (BusTrip $trip) => $trip->update(['current_stop_id' => $nextStopId])
+        );
 
         return response()->noContent();
     }
